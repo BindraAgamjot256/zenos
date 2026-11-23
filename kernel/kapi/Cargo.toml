@@ -13,5 +13,5 @@ stabby = { workspace = true }
 [features]
 default = ["kernel"]
 kernel = []
-driver = []
+driver-rt = []
 disable_int_on_lock = []

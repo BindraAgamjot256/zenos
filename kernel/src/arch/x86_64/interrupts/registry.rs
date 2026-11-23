@@ -16,6 +16,7 @@ use kapi::{
     alloc::{CreatableKernelObject, GlobalAllocator, KernelObject, boxed::KBox},
     sync::RwLock,
 };
+use stabby::abi::num::NonMaxU8;
 
 type HandlerType = KBox<dyn InterruptHandler, GlobalAllocator>;
 
@@ -182,7 +183,7 @@ pub fn register_interrupt_handler(
             interrupt_number,
         )
         .expect("Register sucess.");
-    InterruptGuard(interrupt_number, no)
+    InterruptGuard(interrupt_number, NonMaxU8::new(no).unwrap())
 }
 
 /// Clears a handler by restoring the default panic handler for the given vector.
@@ -206,11 +207,20 @@ pub fn register_guardless(
 }
 
 /// A small RAII guard that restores the default handler when it goes out of scope.
-#[derive(Debug)]
-pub struct InterruptGuard(u8, u8);
+#[stabby::stabby]
+pub struct InterruptGuard(u8, NonMaxU8);
+
+impl core::fmt::Debug for InterruptGuard {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_tuple("InterruptGuard")
+            .field(&self.0)
+            .field(&(self.1).get())
+            .finish()
+    }
+}
 
 impl Drop for InterruptGuard {
     fn drop(&mut self) {
-        deregister_interrupt_handler(self.0, self.1);
+        deregister_interrupt_handler(self.0, (self.1).into());
     }
 }

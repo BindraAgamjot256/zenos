@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [lib]
-crate-type = ["lib",] # todo: staticlib mode also...
+crate-type = ["lib"] # todo: staticlib mode also...
 
 [dependencies]
 kapi = { workspace = true, default-features = false, features = [
@@ -14,5 +14,5 @@ uacpi-headers = { workspace = true }
 
 [features]
 default = ["static"]
-module = ["kapi/driver"]
+module = ["kapi/driver-rt"]
 static = []

@@ -4,8 +4,8 @@
 #![cfg_attr(not(test), no_std)]
 #![deny(unsafe_op_in_unsafe_fn)]
 #![warn(missing_docs)]
-#![feature(generic_const_exprs)]
-#![allow(incomplete_features)]
+#![feature(gca_const_items, generic_const_items, gca_min_const_items)]
+#![expect(incomplete_features)]
 
 pub use self::{config::BootloaderConfig, info::BootInfo};
 
@@ -41,9 +41,9 @@ mod version_info {
 ///   #![no_std]
 ///   #![no_main]
 ///   # #![feature(lang_items)]
-///  
+///
 ///   bootloader_api::entry_point!(main);
-///  
+///
 ///   fn main(bootinfo: &'static mut bootloader_api::BootInfo) -> ! {
 ///       loop {}
 ///   }
@@ -66,9 +66,9 @@ mod version_info {
 ///   #![no_std]
 ///   #![no_main]
 ///   # #![feature(lang_items)]
-///  
+///
 ///   use bootloader_api::{entry_point, BootloaderConfig};
-///   
+///
 ///   pub static BOOTLOADER_CONFIG: BootloaderConfig = {
 ///       let mut config = BootloaderConfig::new_default();
 ///       config.kernel_stack_size = 90 * 1024;

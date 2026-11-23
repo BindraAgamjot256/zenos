@@ -616,6 +616,7 @@ dependencies = [
  "bitflags 2.13.2",
  "bootloader_api",
  "driver-acpi",
+ "driver-ps2k",
  "kapi",
  "kernel-macros",
  "kmm",

@@ -4,7 +4,12 @@
 // 3. interrupt disable
 // 4. interrupt enable
 // 5. kernel log
+// 6. IRQ allocation stuff. lots of stuff.
 //
+
+use crate::arch::CpuContext;
+use crate::arch::interrupts::InterruptHandlerRet;
+use crate::irq::IrqGuardStorage;
 
 unsafe extern "C" {
     pub(crate) safe fn kernel_disable_interrupts() -> usize;
@@ -27,4 +32,26 @@ unsafe extern "C" {
         target: stabby::str::Str,
     );
 
+    pub(crate) safe fn kernel_irq_lock_read();
+    pub(crate) safe fn kernel_irq_lock_write();
+    pub(crate) unsafe fn kernel_irq_unlock_read();
+    pub(crate) unsafe fn kernel_irq_unlock_write();
+    pub(crate) unsafe fn kernel_irq_get() -> *mut ();
+
+    // IRQ allocation and management. all methods are unsafe since they deal in raw ptrs.
+    pub(crate) unsafe fn kernel_irq_set_number(
+        alloc: *mut (),
+        number: u32,
+        storage: *mut IrqGuardStorage,
+    ) -> usize;
+    pub(crate) unsafe fn kernel_irq_send_eoi(alloc: *mut ());
+    #[allow(improper_ctypes)]
+    pub(crate) unsafe fn kernel_irq_guard_set_handler(
+        storage: *mut IrqGuardStorage,
+        handler: *const fn(&mut CpuContext) -> InterruptHandlerRet,
+    );
+    pub(crate) unsafe fn kernel_irq_guard_vector(storage: *const IrqGuardStorage) -> u8;
+    pub(crate) unsafe fn kernel_irq_guard_mask(storage: *mut IrqGuardStorage);
+    pub(crate) unsafe fn kernel_irq_guard_unmask(storage: *mut IrqGuardStorage);
+    pub(crate) unsafe fn kernel_irq_guard_drop(storage: *mut IrqGuardStorage);
 }

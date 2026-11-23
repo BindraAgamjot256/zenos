@@ -79,6 +79,7 @@ fn kmain(boot_info: &'static mut BootInfo) -> ! {
         "good day everyone, it is {:?} (according to the clock)",
         now
     );
+    loop {};
     scheduler::init_finished(scheduler::Tid::new(0));
 
     loop {
@@ -120,12 +121,12 @@ fn kinit(boot_info: &'static mut BootInfo) {
         bus::DEVICE_MANAGER.lock().register_bus(acpi);
     }
 
-    /*#[cfg(feature = "ps2k")]
+    #[cfg(feature = "ps2k")]
     {
         if let Ok(driver) = driver_ps2k::init() {
             bus::DEVICE_MANAGER.lock().register_driver(driver);
         }
-    }*/
+    }
 
     bus::init();
 }

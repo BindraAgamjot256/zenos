@@ -4,9 +4,9 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-default = ["acpi", "disable_int_on_lock"]
+default = ["acpi", "disable_int_on_lock", "ps2k"]
 acpi = ["dep:uacpi-sys", "dep:driver-acpi"]
-# ps2k = ["dep:driver-ps2k"]
+ps2k = ["dep:driver-ps2k"]
 __test_timer = []
 __test_mutex = []
 disable_int_on_lock = ["kapi/disable_int_on_lock"]
@@ -14,7 +14,7 @@ disable_int_on_lock = ["kapi/disable_int_on_lock"]
 [dependencies]
 kapi = { workspace = true }
 driver-acpi = { path = "crates/buses/acpi", optional = true }
-# driver-ps2k = { path = "crates/drivers/ps2k", optional = true }
+driver-ps2k = { path = "crates/drivers/ps2k", optional = true }
 scheduler = { workspace = true }
 kmm = { workspace = true }
 uacpi-sys = { workspace = true, optional = true }

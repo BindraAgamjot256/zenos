@@ -6,15 +6,17 @@
 extern crate alloc as std_alloc;
 
 pub mod ffi;
+pub(crate) mod internal;
 #[macro_use]
 pub mod macros;
+pub mod irq;
 pub mod log;
 pub mod types;
 
 pub use stabby;
 pub use types::*;
 
-#[cfg(feature = "driver")]
+#[cfg(feature = "driver-rt")]
 mod __rt_glue {
     use core::alloc::{GlobalAlloc, Layout};
     use core::fmt::{self, Write};

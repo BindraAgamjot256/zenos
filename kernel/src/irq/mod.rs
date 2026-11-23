@@ -16,6 +16,13 @@ use core::{
 };
 use kapi::{alloc::boxed::KBox, bitmap_allocator::BitmapAllocator, sync::RwLock};
 
+/// Opaque storage for an IrqGuard, sized to hold the kernel's IrqGuard.
+/// This avoids heap allocation by storing the guard inline.
+/// Must be at least as large as IrqGuard.
+#[repr(C)]
+#[stabby::stabby]
+pub struct IrqGuardStorage([u8; 32]);
+
 #[derive(Debug)]
 pub struct IrqController {
     bitmap: BitmapAllocator<4>, // temp. workaround until i can do div_ceil in const generics.

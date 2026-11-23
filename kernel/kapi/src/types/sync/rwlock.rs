@@ -46,42 +46,10 @@ impl<T> RwLock<T> {
     /// This spins until no writer owns the lock and then atomically adds
     /// this reader to the reader count.
     pub fn read(&self) -> ReadGuard<'_, T> {
-        loop {
-            let state = self.state.load(Ordering::Acquire);
-
-            // A writer currently owns the lock.
-            if state & WRITE_BIT != 0 {
-                core::hint::spin_loop();
-                continue;
-            }
-
-            // Avoid overflowing into the writer bit.
-            if state == READER_MASK {
-                core::hint::spin_loop();
-                continue;
-            }
-
-            // Atomically add ourselves as a reader.
-            //
-            // If a writer acquires the lock between our load and this CAS,
-            // the CAS fails and we retry.
-            match self.state.compare_exchange_weak(
-                state,
-                state + 1,
-                Ordering::Acquire,
-                Ordering::Relaxed,
-            ) {
-                Ok(_) => {
-                    return ReadGuard {
-                        lock: self,
-                        _marker: PhantomData,
-                    };
-                }
-
-                Err(_) => {
-                    core::hint::spin_loop();
-                }
-            }
+        self.read_manual();
+        ReadGuard {
+            lock: self,
+            _marker: PhantomData,
         }
     }
 
@@ -90,24 +58,10 @@ impl<T> RwLock<T> {
     /// The writer can only transition the state from completely unlocked
     /// (`0`) to the writer-owned state.
     pub fn write(&self) -> WriteGuard<'_, T> {
-        loop {
-            match self.state.compare_exchange_weak(
-                0,
-                WRITE_BIT,
-                Ordering::Acquire,
-                Ordering::Relaxed,
-            ) {
-                Ok(_) => {
-                    return WriteGuard {
-                        lock: self,
-                        _marker: PhantomData,
-                    };
-                }
-
-                Err(_) => {
-                    core::hint::spin_loop();
-                }
-            }
+        self.write_manual();
+        WriteGuard {
+            lock: self,
+            _marker: PhantomData,
         }
     }
 
@@ -135,6 +89,88 @@ impl<T> RwLock<T> {
     pub fn is_unlocked(&self) -> bool {
         self.state.load(Ordering::Relaxed) == 0
     }
+
+    /// Same as [Self::read], but returns no guard. call [Self::unlock_manual_readers] to unlock
+    pub fn read_manual(&self) {
+        loop {
+            let state = self.state.load(Ordering::Acquire);
+
+            // A writer currently owns the lock.
+            if state & WRITE_BIT != 0 {
+                core::hint::spin_loop();
+                continue;
+            }
+
+            // Avoid overflowing into the writer bit.
+            if state == READER_MASK {
+                core::hint::spin_loop();
+                continue;
+            }
+
+            // Atomically add ourselves as a reader.
+            //
+            // If a writer acquires the lock between our load and this CAS,
+            // the CAS fails and we retry.
+            match self.state.compare_exchange_weak(
+                state,
+                state + 1,
+                Ordering::Acquire,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => return,
+
+                Err(_) => {
+                    core::hint::spin_loop();
+                }
+            }
+        }
+    }
+
+    /// Same as [Self::write], but returns no guard. call [Self::unlock_manual_writers] to unlock
+    pub fn write_manual(&self) {
+        loop {
+            match self.state.compare_exchange_weak(
+                0,
+                WRITE_BIT,
+                Ordering::Acquire,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => {
+                    return;
+                }
+
+                Err(_) => {
+                    core::hint::spin_loop();
+                }
+            }
+        }
+    }
+
+    /// Manually decrement reader count
+    /// # Safety
+    ///   - obvious. own the lock
+    pub unsafe fn unlock_manual_readers(&self) {
+        // Remove ourselves from the reader count.
+        //
+        // Release ensures operations performed while holding the read lock
+        // are not reordered after releasing it.
+        self.state.fetch_sub(1, Ordering::Release);
+    }
+
+    /// Manually free writer lock
+    /// # Safety
+    ///   - obvious. own the lock
+    pub unsafe fn unlock_manual_writers(&self) {
+        // Release the writer ownership.
+        self.state.store(0, Ordering::Release);
+    }
+
+    /// Manually get.
+    /// # Safety
+    /// - None. don't deref the ptr unless your sure.
+    pub unsafe fn get(&self) -> *mut T {
+        self.inner.get()
+    }
 }
 
 /// RAII guard for a shared/read lock.
@@ -160,7 +196,7 @@ impl<T> Drop for ReadGuard<'_, T> {
         //
         // Release ensures operations performed while holding the read lock
         // are not reordered after releasing it.
-        self.lock.state.fetch_sub(1, Ordering::Release);
+        unsafe { self.lock.unlock_manual_readers() };
     }
 }
 
@@ -191,7 +227,6 @@ impl<T> DerefMut for WriteGuard<'_, T> {
 impl<T> Drop for WriteGuard<'_, T> {
     #[inline]
     fn drop(&mut self) {
-        // Release the writer ownership.
-        self.lock.state.store(0, Ordering::Release);
+        unsafe { self.lock.unlock_manual_writers() };
     }
 }

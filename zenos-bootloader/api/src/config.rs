@@ -1,5 +1,7 @@
 #![allow(deprecated)]
 use crate::version_info;
+use core::gca;
+
 /// Allows configuring the bootloader behavior.
 ///
 /// TODO: describe use together with `entry_point` macro
@@ -30,9 +32,11 @@ pub struct BootloaderConfig {
     /// on the screen.
     pub frame_buffer: FrameBuffer,
 }
+const SUM<const N: usize, const M: usize>: usize = N + M;
 
-const fn concat<const N: usize, const M: usize>(a: [u8; N], b: [u8; M]) -> [u8; N + M] {
-    let mut result = [0; N + M];
+const fn concat<const N: usize, const M: usize>(a: [u8; N], b: [u8; M]) -> [u8; gca!(SUM::<N, M>)] {
+    // the use of gca! might show an error in rust-analyser but it compiles. so we don't giva a F-
+    let mut result = [0; gca!(SUM::<N, M>)];
     let mut i = 0;
     while i < N {
         result[i] = a[i];
