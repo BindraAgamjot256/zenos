@@ -1,5 +1,5 @@
 use crate::alloc::{GlobalAllocator, KernelObject, RefCounted, boxed::KBox};
-use core::fmt::Debug;
+use core::{any::Any, fmt::Debug};
 use std_alloc::string::String;
 
 /// Errors that may occur while enumerating devices on a bus.
@@ -69,6 +69,11 @@ pub enum DeviceId {
         /// Identifies the device within the vendor's namespace.
         device_id: u16,
     },
+
+    /// A custom identifier for kernel-provided devices.
+    ///
+    /// Uses a static string to avoid heap allocation.
+    Custom(&'static str),
 }
 
 /// A pattern used to match device identifiers against driver support.
@@ -95,6 +100,9 @@ pub enum DeviceMatch {
         /// The required device ID, or `None` for any device.
         device_id: Option<u16>,
     },
+
+    /// Matches a custom identifier.
+    Custom(&'static str),
 }
 
 impl DeviceMatch {
@@ -148,6 +156,8 @@ impl DeviceMatch {
                 pattern_vendor.is_none_or(|v| v == *id_vendor)
                     && pattern_device.is_none_or(|v| v == *id_device)
             }
+
+            (DeviceMatch::Custom(pattern), DeviceId::Custom(id)) => pattern == id,
 
             _ => false,
         }
@@ -221,6 +231,11 @@ pub trait Device: RefCounted + Send + Debug {
 
     /// Returns a slice of resources owned by this device
     fn resources(&self) -> &[DeviceResource];
+
+    /// Query a device for device-specefic info
+    fn ioctl(&self, _number: usize) -> Option<&dyn Any> {
+        None
+    }
 }
 
 /// Errors that may occur while probing a device with a driver.
@@ -331,6 +346,20 @@ mod tests {
 
         let device = DeviceId::AcpiId("PNP0C0F".to_string());
 
+        assert!(!pattern.matches(&device));
+    }
+
+    #[test]
+    fn custom_id_matches() {
+        let pattern = DeviceMatch::Custom("framebuffer");
+        let device = DeviceId::Custom("framebuffer");
+        assert!(pattern.matches(&device));
+    }
+
+    #[test]
+    fn custom_id_different_does_not_match() {
+        let pattern = DeviceMatch::Custom("framebuffer");
+        let device = DeviceId::Custom("ramdisk");
         assert!(!pattern.matches(&device));
     }
 

@@ -156,7 +156,7 @@ pub enum Status {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub struct InterruptControllerId(u16);
 
-pub fn init(boot_info: &'static BootInfo) -> RuntimeBootInfo {
+pub fn init(boot_info: &BootInfo) -> RuntimeBootInfo {
     let mut populate = RuntimeBootInfo::default();
 
     #[cfg(feature = "acpi")]

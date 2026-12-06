@@ -199,4 +199,14 @@ fn translate(code: u8, shift: bool) -> Option<char> {
     Some(if shift { shifted } else { plain } as char)
 }
 
-kapi::driver_init!(pub init, Ps2KeyboardDriver, PS2KEYBOARDDRIVER_GLOBAL, ());
+static PS2KEYBOARDDRIVER_GLOBAL: RwLock<Option<KArc<Ps2KeyboardDriver, GlobalAllocator>>> =
+    RwLock::new(None);
+
+pub fn init() -> Result<KArc<Ps2KeyboardDriver, GlobalAllocator>, &'static str> {
+    let ka = KBox::new(<Ps2KeyboardDriver>::new())
+        .map_err(|_| "Memory allocation failed")?
+        .into_arc();
+    let mut lock = PS2KEYBOARDDRIVER_GLOBAL.write();
+    *lock = Some(ka.clone());
+    Ok(ka)
+}

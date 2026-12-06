@@ -5,12 +5,12 @@
 #![no_std]
 #![no_main]
 #![deny(unsafe_op_in_unsafe_fn)]
-#![allow(macro_expanded_macro_exports_accessed_by_absolute_paths)]
 
 extern crate alloc;
 
 pub mod arch;
 pub mod bus;
+pub mod device;
 pub mod ffi;
 pub mod firmware;
 pub mod irq;
@@ -19,7 +19,9 @@ pub mod mm;
 pub mod scheduler;
 pub mod vmm;
 
+use crate::arch::halt_and_catch_fire;
 use bootloader_api::{config::*, *};
+use kapi::alloc::boxed::KBox;
 
 static CONFIG: BootloaderConfig = {
     let mut config = BootloaderConfig::new_default();
@@ -49,7 +51,7 @@ fn _panic(info: &core::panic::PanicInfo) -> ! {
     log::error!("PANIC");
     log::error!("PANIC INFO: {}", info);
     loop {
-        crate::halt_and_catch_fire!();
+        halt_and_catch_fire!();
     }
 }
 
@@ -79,11 +81,10 @@ fn kmain(boot_info: &'static mut BootInfo) -> ! {
         "good day everyone, it is {:?} (according to the clock)",
         now
     );
-    loop {};
-    scheduler::init_finished(scheduler::Tid::new(0));
+    // scheduler::init_finished(scheduler::Tid::new(0));
 
     loop {
-        crate::halt_and_catch_fire!();
+        halt_and_catch_fire!();
     }
 }
 
@@ -106,7 +107,7 @@ fn test_timer() {
     log::info!("delta_instant: {:?}", delta);
 }
 
-fn kinit(boot_info: &'static mut BootInfo) {
+fn kinit(boot_info: &mut BootInfo) {
     log::init();
     log::info!("Hello, zenos!");
 
@@ -126,6 +127,17 @@ fn kinit(boot_info: &'static mut BootInfo) {
         if let Ok(driver) = driver_ps2k::init() {
             bus::DEVICE_MANAGER.lock().register_driver(driver);
         }
+    }
+
+    if let Some(fb) = boot_info.framebuffer.as_mut() {
+        let info = fb.info();
+        let dev = KBox::new(crate::device::KernelFrameBuffer::new(
+            fb.into_buffer(),
+            info,
+        ))
+        .unwrap()
+        .into_arc();
+        bus::DEVICE_MANAGER.lock().register_device(dev);
     }
 
     bus::init();

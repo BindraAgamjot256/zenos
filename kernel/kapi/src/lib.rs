@@ -7,8 +7,6 @@ extern crate alloc as std_alloc;
 
 pub mod ffi;
 pub(crate) mod internal;
-#[macro_use]
-pub mod macros;
 pub mod irq;
 pub mod log;
 pub mod types;

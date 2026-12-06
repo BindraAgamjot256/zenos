@@ -56,12 +56,17 @@ pub fn restore_interrupts(flags: usize) {
     }
 }
 
-#[macro_export]
-macro_rules! halt_and_catch_fire {
-    () => {
-        unsafe {
-            core::arch::asm!("hlt");
-        }
-        // catch fire still todo
-    };
+#[macro_use]
+pub(crate) mod implementation {
+    macro_rules! halt_and_catch_fire {
+        () => {
+            unsafe {
+                core::arch::asm!("hlt");
+            }
+            // catch fire still todo
+        };
+    }
+    pub(crate) use halt_and_catch_fire;
 }
+
+pub(crate) use implementation::halt_and_catch_fire;

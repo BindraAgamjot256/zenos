@@ -267,7 +267,9 @@ unsafe extern "C" fn collect_resource(
         }
 
         // Unsupported descriptors are intentionally ignored.
-        _ => {}
+        _ => {
+            log::warn!("Unsupported ACPI resource type: {:?}", resource_type);
+        }
     }
 
     uacpi_iteration_decision_UACPI_ITERATION_DECISION_CONTINUE
@@ -298,7 +300,9 @@ fn push_address_resource(
             });
         }
 
-        _ => {}
+        _ => {
+            log::warn!("Unsupported ACPI address space: {:?}", address_space);
+        }
     }
 }
 

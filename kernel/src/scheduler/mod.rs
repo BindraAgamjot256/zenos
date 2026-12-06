@@ -4,6 +4,7 @@ use crate::{
         CpuContext,
         common::{SpinLock, timers::Instant},
         context_switch::context_switch,
+        halt_and_catch_fire,
         interrupts::InterruptHandlerRet,
     },
     irq::IRQ_CONTROLLER,
@@ -174,7 +175,7 @@ pub fn init_finished(_init_proc_tid: Tid) {
 fn idle_thread() {
     log::info!("idle thread started");
     loop {
-        crate::halt_and_catch_fire!();
+        halt_and_catch_fire!();
     }
 }
 

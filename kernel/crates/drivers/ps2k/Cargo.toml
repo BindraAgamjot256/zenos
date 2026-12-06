@@ -4,4 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-kapi = { workspace = true }
+kapi = { workspace = true, default-features = false, features = [
+    "disable_int_on_lock",
+] }
+
+[features]
+default = ["static"]
+module = ["kapi/driver-rt"]
+static = []
